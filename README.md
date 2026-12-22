@@ -21,6 +21,8 @@ Paint in the air with your webcam, sketch with a mouse or touch, and teach with 
 
 Try the [plant activity](https://gesturecanvas.onrender.com/canvas?lesson=plant). Ask students to name the roots, stem, leaves and flower as you mark the diagram.
 
+[![Plant activity in the GestureCanvas painter](docs/plant-preview.png)](https://gesturecanvas.onrender.com/canvas?lesson=plant)
+
 - **Classroom** — Create a prompt such as “Draw a leaf and label its veins.” Share the invite and bookmark it to revisit the room. Each student signs in and submits a separate board. Compare two submissions side by side.
 - **Video calls** — Open **Jitsi video calls** in the painter. Start a meeting in another tab and share its invite separately.
 - **Lesson quizzes** — Upload a text-based PDF or DOCX. Choose a topic and difficulty, then submit your answers to see a score, explanations and quotes from the lesson. Hosted AI providers may receive selected excerpts.
