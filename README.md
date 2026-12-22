@@ -1,8 +1,45 @@
-# GestureCanvas
+# ✧ GestureCanvas
 
-GestureCanvas is a webcam drawing app with a website, email and password accounts, and a browser painter. The original desktop app is still available in `VirtualPainter.py`.
+Paint in the air with your webcam, sketch with a mouse or touch, and teach with individual classroom boards.
 
-## Run the website
+**[Open GestureCanvas](https://gesturecanvas.onrender.com/)** · [Painter](https://gesturecanvas.onrender.com/canvas) · [Classroom](https://gesturecanvas.onrender.com/classroom) · [Lesson quizzes](https://gesturecanvas.onrender.com/quizzes)
+
+[![GestureCanvas homepage showing the webcam painting demo](docs/homepage.png)](https://gesturecanvas.onrender.com/)
+
+## Try your first drawing
+
+1. Sign in with Google or create an account with your email. Choose **Open painter**.
+2. Draw with your mouse or finger. For hand tracking, choose **Turn camera on**. MediaPipe processes the camera feed in your browser.
+3. Adjust the brush size or use the eraser. Open **Saved drawings** to name and save your work, or choose **Download PNG** for a local copy.
+
+| One finger draws | Two fingers select a tool |
+| :---: | :---: |
+| ![Index finger tracing a violet curve](frontend/public/images/draw-film.jpg) | ![Two fingers selecting the coral swatch](frontend/public/images/select-film.jpg) |
+| Move your raised index finger to paint. | Hover over a swatch in the camera preview. |
+
+## Teach a lesson
+
+Try the [plant activity](https://gesturecanvas.onrender.com/canvas?lesson=plant). Ask students to name the roots, stem, leaves and flower as you mark the diagram.
+
+- **Classroom** — Create a prompt such as “Draw a leaf and label its veins.” Share the invite and bookmark it to revisit the room. Each student signs in and submits a separate board. Compare two submissions side by side.
+- **Video calls** — Open **Jitsi video calls** in the painter. Start a meeting in another tab and share its invite separately.
+- **Lesson quizzes** — Upload a text-based PDF or DOCX. Choose a topic and difficulty, then submit your answers to see a score, explanations and quotes from the lesson. Hosted AI providers may receive selected excerpts.
+
+## How it works
+
+```mermaid
+flowchart LR
+    B["Browser<br/>React + Canvas"] <-->|"Hand landmarks"| M["MediaPipe<br/>in the browser"]
+    B <-->|"HTTPS"| A["FastAPI<br/>on Render"]
+    A <-->|"Accounts and drawings"| D[("PostgreSQL<br/>on Neon")]
+    A <-->|"Lesson excerpts and questions"| Q["Quiz providers"]
+```
+
+FastAPI serves the built React site and checks the signed-in account before reading or saving work. In a classroom, the room creator sees the teacher dashboard. Students submit PNG snapshots. The dashboard checks for updates every five seconds, and a resubmission replaces that student's earlier drawing.
+
+[Classroom API](backend/app/classroom.py) · [Database models](backend/app/models.py) · [Quiz generation](backend/app/quizzes.py) · [Original Python painter](VirtualPainter.py)
+
+## Run locally
 
 Use Python 3.11 or newer, Node.js 22.12 or newer, and a running PostgreSQL server. Create a local database with `createdb gesturecanvas`. The example connection URL uses your local OS username.
 
