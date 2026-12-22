@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gesturecanvas
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: OAUTH_STATE_SECRET
+        generateValue: true

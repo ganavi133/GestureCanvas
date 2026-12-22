@@ -1,0 +1,9 @@
+MediaPipe Hand Landmarker model, float16 version 1
+Copyright Google LLC
+Distributed unmodified under the Apache License, Version 2.0.
+
+Model source:
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+
+Documentation and model card:
+https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
