@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import Painter from './Painter'
 import VideoCalls from './VideoCalls'
+import LogoutButton from './LogoutButton'
 
 export default function Canvas() {
   const activity = new URLSearchParams(window.location.search)
   const [user, setUser] = useState(null)
   const [error, setError] = useState('')
-  const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -30,19 +30,6 @@ export default function Canvas() {
     return () => controller.abort()
   }, [])
 
-  async function logout() {
-    setError('')
-    setLoggingOut(true)
-    try {
-      const response = await fetch('/auth/logout', { method: 'POST' })
-      if (!response.ok) throw new Error('Unable to log out')
-      window.location.replace('/login')
-    } catch {
-      setError('Couldn’t log out. Please try again.')
-      setLoggingOut(false)
-    }
-  }
-
   return (
     <main className="studio">
       <div className="studio-heading">
@@ -51,9 +38,7 @@ export default function Canvas() {
           {user && <p>{user.name || user.email}</p>}
         </div>
         {user ? (
-          <button className="button button-outline button-small" type="button" disabled={loggingOut} onClick={logout}>
-            {loggingOut ? 'Logging out…' : 'Log out'}
-          </button>
+          <LogoutButton />
         ) : <a className="button button-outline button-small" href="/login">Log in</a>}
       </div>
       {user && <nav className="painter-links" aria-label="Painter shortcuts">

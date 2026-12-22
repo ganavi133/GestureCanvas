@@ -3,6 +3,7 @@ import AccountForm from './AccountForm'
 import Canvas from './Canvas'
 import Classroom from './Classroom'
 import Home from './Home'
+import LogoutButton from './LogoutButton'
 import LessonQuizzes from './LessonQuizzes'
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
                     <strong>{accountName}</strong>
                   </span>
                 </div>
+                <LogoutButton redirectTo="/" />
               </>
             ) : (path !== '/' || account === false) && (
               <>
