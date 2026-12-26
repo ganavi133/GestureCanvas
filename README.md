@@ -111,4 +111,8 @@ To use [Groq](https://console.groq.com/docs/quickstart), set `QUIZ_PROVIDER=groq
 
 To use automatic fallback, set `QUIZ_PROVIDER=fallback`, `GROQ_API_KEY`, and `GEMINI_API_KEY` in `backend/.env`, then restart FastAPI. The app tries Groq, Gemini Flash-Lite, then local Ollama, retaining verified questions between providers. Missing hosted keys are skipped. Either hosted provider may receive selected lesson excerpts. Use `QUIZ_PROVIDER=ollama` for local-only processing. [Gemini setup](https://aistudio.google.com/docs/api-key)
 
+**Authentication.** FastAPI sends the Groq key as a bearer token and the Gemini key in the `x-goog-api-key` header. Keys stay in server-side environment variables and out of the browser and Git.
+
 **Rate limits and failures.** On a Groq rate limit, the app uses `Retry-After` for one bounded retry. If a provider fails or returns too few questions, the next provider can fill the gap. When generation ends, the app returns the questions that passed verification and shows any shortfall.
+
+**Coverage and correctness.** The app samples across long PDFs or retrieves topic-matched passages and retains source page numbers. It rejects duplicate questions and invalid choices. A second pass answers each question without seeing the draft answer. A question passes only when both answers agree and the supporting quote appears in the cited passage.
