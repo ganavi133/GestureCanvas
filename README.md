@@ -23,7 +23,7 @@ Try the [plant activity](https://gesturecanvas.onrender.com/canvas?lesson=plant)
 
 [![Plant activity in the GestureCanvas painter](docs/plant-preview.png)](https://gesturecanvas.onrender.com/canvas?lesson=plant)
 
-- **Classroom** — Create a prompt such as “Draw a leaf and label its veins.” Share the invite and bookmark it to revisit the room. Each student signs in and submits a separate board. Compare two submissions side by side.
+- **Classroom** — Create a prompt such as “Draw a leaf and label its veins.” Share the invite and bookmark it to revisit the room. Each student signs in and submits a separate board. Browse 20 submissions at a time with **Previous** and **Next**. You can compare two submissions side by side even if they appear on different pages.
 - **Video calls** — Open **Jitsi video calls** in the painter. Start a meeting in another tab and share its invite separately.
 - **Lesson quizzes** — Upload a text-based PDF or DOCX. Choose a topic and difficulty, then submit your answers to see a score, explanations and quotes from the lesson. Hosted AI providers may receive selected excerpts.
 
@@ -37,7 +37,9 @@ flowchart LR
     A <-->|"Lesson excerpts and questions"| Q["Quiz providers"]
 ```
 
-FastAPI serves the built React site and checks the signed-in account before reading or saving work. In a classroom, the room creator sees the teacher dashboard. Students submit PNG snapshots. The dashboard checks for updates every five seconds, and a resubmission replaces that student's earlier drawing.
+FastAPI serves the built React site and checks the signed-in account before reading or saving work. In a classroom, the room creator sees the teacher dashboard. Students submit PNG snapshots. The dashboard checks the current page for updates every five seconds, and a resubmission replaces that student's earlier drawing.
+
+For the room owner, `GET /api/classroom/{code}` returns up to 20 submissions by default, ordered by student ID. If another page exists, the response includes a `next_cursor`. Pass that value as the `after` query parameter to continue. A `null` cursor marks the last page. Student responses contain their own submission status.
 
 [Classroom API](backend/app/classroom.py) · [Database models](backend/app/models.py) · [Quiz generation](backend/app/quizzes.py) · [Original Python painter](VirtualPainter.py)
 

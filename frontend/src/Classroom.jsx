@@ -15,6 +15,10 @@ export default function Classroom() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [selected, setSelected] = useState([])
+  const [pageCursors, setPageCursors] = useState([0])
+  const [pageLoading, setPageLoading] = useState(false)
+  const [retryPage, setRetryPage] = useState(0)
+  const after = pageCursors.at(-1)
 
   useEffect(() => {
     if (code && !/^[a-f0-9]{24}$/.test(code)) {
@@ -23,9 +27,10 @@ export default function Classroom() {
     }
     const controller = new AbortController()
     let timer
+    let isHost = false
     async function load() {
       try {
-        const response = await fetch(code ? '/api/classroom/' + code : '/api/me', { signal: controller.signal })
+        const response = await fetch(code ? '/api/classroom/' + code + '?after=' + after : '/api/me', { signal: controller.signal })
         if (response.status === 401) {
           window.location.replace('/login?next=' + encodeURIComponent(code ? classroomUrl(code) : '/classroom'))
           return
@@ -33,13 +38,24 @@ export default function Classroom() {
         if (!response.ok) throw new Error(response.status === 404 ? 'Classroom not found.' : 'Could not load the classroom.')
         if (code) {
           const data = await response.json()
-          setRoom(data)
-          if (data.host) timer = setTimeout(load, 5000)
+          if (controller.signal.aborted) return
+          isHost = data.host
+          setRoom({ ...data, after })
+          if (data.host) {
+            setSelected(previous => previous.map(item =>
+              data.submissions.find(submission => submission.id === item.id) ?? item
+            ))
+          }
         }
         setError('')
         setReady(true)
       } catch (error) {
         if (error.name !== 'AbortError') setError(error.message)
+      } finally {
+        if (!controller.signal.aborted) {
+          setPageLoading(false)
+          if (isHost) timer = setTimeout(load, 5000)
+        }
       }
     }
     load()
@@ -47,7 +63,12 @@ export default function Classroom() {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [code])
+  }, [code, after, retryPage])
+
+  function changePage(cursors) {
+    setPageLoading(true)
+    setPageCursors(cursors)
+  }
 
   async function create(event) {
     event.preventDefault()
@@ -89,8 +110,7 @@ export default function Classroom() {
   }
 
   const invite = code ? new URL(classroomUrl(code), window.location.origin).href : ''
-  const boards = room?.host ? room.submissions.filter(item => selected.includes(item.id)) : []
-
+  const pageReady = room?.after === after
   return (
     <main className="studio classroom">
       <h1>Classroom boards</h1>
@@ -126,27 +146,49 @@ export default function Classroom() {
           <VideoCalls />
           <section>
             <h2>Submitted boards</h2>
-            {room.submissions.length ? (
+            {pageLoading && <p role="status">Loading submissions…</p>}
+            {pageReady && room.submissions.length > 0 && (
               <>
                 <p>Choose up to two submissions to compare.</p>
                 <div className="library-row">
                   {room.submissions.map(item => (
-                    <button type="button" key={item.id} className="button secondary" aria-pressed={selected.includes(item.id)}
-                      onClick={() => setSelected(previous => previous.includes(item.id) ? previous.filter(id => id !== item.id) : [...previous.slice(-1), item.id])}>
+                    <button type="button" key={item.id} className="button secondary" disabled={pageLoading}
+                      aria-pressed={selected.some(board => board.id === item.id)}
+                      onClick={() => setSelected(previous => previous.some(board => board.id === item.id)
+                        ? previous.filter(board => board.id !== item.id)
+                        : [...previous.slice(-1), item])}>
                       {item.name}
                     </button>
                   ))}
                 </div>
-                <div className="classroom-compare">
-                  {boards.map(item => (
-                    <figure key={item.id}>
-                      <img src={'/api/classroom/' + code + '/submissions/' + item.id + '?v=' + (item.version || 0)} alt={'Submitted drawing by ' + item.name} />
-                      <figcaption>{item.name}</figcaption>
-                    </figure>
-                  ))}
-                </div>
               </>
-            ) : <p>No submissions yet.</p>}
+            )}
+            {!pageLoading && pageReady && room.submissions.length === 0 && <p>No submissions on this page.</p>}
+            {!pageLoading && !pageReady && (
+              <button type="button" className="button secondary" onClick={() => {
+                setPageLoading(true)
+                setRetryPage(previous => previous + 1)
+              }}>Retry page</button>
+            )}
+            {(pageCursors.length > 1 || room.next_cursor != null) && (
+              <nav className="library-row" aria-label="Submission pages">
+                <button type="button" className="button secondary" disabled={pageLoading || pageCursors.length === 1}
+                  onClick={() => changePage(pageCursors.slice(0, -1))}>Previous</button>
+                <span>Page {pageCursors.length}</span>
+                <button type="button" className="button secondary" disabled={pageLoading || !pageReady || room.next_cursor == null}
+                  onClick={() => changePage([...pageCursors, room.next_cursor])}>Next</button>
+              </nav>
+            )}
+            <div className="classroom-compare">
+              {selected.map(item => (
+                <figure key={item.id}>
+                  <img src={'/api/classroom/' + code + '/submissions/' + item.id + '?v=' + item.version} alt={'Submitted drawing by ' + item.name} />
+                  <figcaption>{item.name}</figcaption>
+                  <button type="button" className="button secondary" aria-label={'Remove ' + item.name + ' from comparison'}
+                    onClick={() => setSelected(previous => previous.filter(board => board.id !== item.id))}>Remove</button>
+                </figure>
+              ))}
+            </div>
           </section>
         </>
       )}

@@ -3,7 +3,7 @@ import binascii
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -33,7 +33,14 @@ def create_room(data: RoomInput, request: Request, response: Response, user: Use
 
 
 @router.get("/{code}")
-def read_room(code: RoomCode, request: Request, response: Response, user: User = Depends(signed_in_user)):
+def read_room(
+    code: RoomCode,
+    request: Request,
+    response: Response,
+    user: User = Depends(signed_in_user),
+    after: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+):
     response.headers.update(AUTH_HEADERS)
     with request.app.state.db() as db:
         room = db.get(ClassroomRoom, code)
@@ -44,11 +51,16 @@ def read_room(code: RoomCode, request: Request, response: Response, user: User =
             rows = db.execute(
                 select(User.id, User.name, ClassroomSubmission.version)
                 .join(ClassroomSubmission, ClassroomSubmission.student_id == User.id)
-                .where(ClassroomSubmission.room_code == code)
-                .order_by(User.name, User.id)
-            )
-            submissions = [{"id": row.id, "name": row.name or f"Student {row.id}", "version": row.version} for row in rows]
-            return {"prompt": room.prompt, "host": True, "submissions": submissions}
+                .where(ClassroomSubmission.room_code == code, ClassroomSubmission.student_id > after)
+                .order_by(ClassroomSubmission.student_id)
+                .limit(limit + 1)
+            ).all()
+            submissions = [
+                {"id": row.id, "name": row.name or f"Student {row.id}", "version": row.version}
+                for row in rows[:limit]
+            ]
+            next_cursor = submissions[-1]["id"] if len(rows) > limit else None
+            return {"prompt": room.prompt, "host": True, "submissions": submissions, "next_cursor": next_cursor}
         submitted = db.get(ClassroomSubmission, (code, user.id)) is not None
         return {"prompt": room.prompt, "host": False, "submitted": submitted}
 
